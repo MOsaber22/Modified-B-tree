@@ -1,5 +1,6 @@
 #include "IndexFileManager.h"
 #include "SearchNavigation.h"
+#include "Insertion.h"
 #include <filesystem>
 #include <iostream>
 
@@ -31,7 +32,7 @@ int main(int argc, char* argv[])
     const string index = argc > 1 ? argv[1] : "index.bin";
     const string example = "page2_demo.bin";
     string active = index;
-    cout << "Modified B-Tree | File management and search\n";
+    cout << "Modified B-Tree | File management, search and insertion\n";
 
     while (true)
     {
@@ -41,6 +42,7 @@ int main(int argc, char* argv[])
              << "\n3. Search by key"
              << "\n4. Open the page 2 example"
              << "\n5. Switch back to " << index
+             << "\n6. Insert a record into the active file"
              << "\n0. Exit\nChoice: ";
         string choice;
         if (!(cin >> choice) || choice == "0")
@@ -72,7 +74,7 @@ int main(int argc, char* argv[])
         }
         else if (choice == "5")
             active = index;
-        else if (choice == "2" || choice == "3")
+        else if (choice == "2" || choice == "3" || choice == "6")
         {
             if (!ifstream(active, ios::binary))
             {
@@ -87,6 +89,19 @@ int main(int argc, char* argv[])
                 cout << "Key: ";
                 if (!(cin >> key))
                     return 1;
+                if (choice == "6")
+                {
+                    int byteOffset;
+                    cout << "Byte offset: ";
+                    if (!(cin >> byteOffset))
+                        return 1;
+                    int node = InsertNewRecordAtIndex(active, key, byteOffset);
+                    if (node == -1)
+                        cout << "Insertion failed (-1)\n";
+                    else
+                        cout << "Inserted into node " << node << '\n';
+                    continue;
+                }
                 int offset = SearchARecord(active, key);
                 if (offset == -1)
                     cout << "Key not found (-1)\n";
@@ -95,6 +110,6 @@ int main(int argc, char* argv[])
             }
         }
         else
-            cout << "Choose a number from 0 to 5.\n";
+            cout << "Choose a number from 0 to 6.\n";
     }
 }
