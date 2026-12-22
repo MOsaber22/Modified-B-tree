@@ -1,6 +1,7 @@
 #include "Insertion.h"
 #include "IndexFileManager.h"
 #include "SearchNavigation.h"
+#include "Redistribution.h"
 #include <iostream>
 using namespace std;
 
@@ -81,8 +82,27 @@ int InsertNewRecordAtIndex(string filename, int Key, int ByteOffset)
     }
     if (count == MAX_KEYS)
     {
-        // Members 4 and 5: try redistribution before splitting.
-        cout << "Leaf full. Redistribution and splitting are pending.\n";
+        // Member 4: try redistribution before splitting.
+        if (path.size() > 1)
+        {
+            Node parent;
+            if (!IndexFileManager::ReadNode(file, path[path.size() - 2], parent))
+                return -1;
+            int target = Redistribute(file, leaf, parent, path, Key, ByteOffset);
+            if (target == -1)
+                return -1;
+            if (target != NO_SIBLING_SPACE)
+            {
+                // The parent's maximum may have changed: update the ancestors.
+                path.pop_back();
+                int last = SearchNavigation::CountEntries(parent) - 1;
+                if (!UpdateParentKeys(file, path, parent.data[1 + 2 * last]))
+                    return -1;
+                return target;
+            }
+        }
+        // Member 5: split here.
+        cout << "Leaf and siblings full. Splitting is pending.\n";
         return -1;
     }
     InsertEntrySorted(leaf, count, Key, ByteOffset);
