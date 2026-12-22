@@ -1,4 +1,5 @@
 #include "Insertion.h"
+#include "Splitting.h"
 #include "IndexFileManager.h"
 #include "SearchNavigation.h"
 #include "Redistribution.h"
@@ -6,7 +7,7 @@
 using namespace std;
 
 // Shift whole pairs to keep each key with its offset.
-static void InsertEntrySorted(Node& leaf, int count, int key, int offset)
+static void InsertEntrySorted(Node &leaf, int count, int key, int offset)
 {
     int slot = 1 + 2 * count;
     while (slot > 1 && leaf.data[slot - 2] > key)
@@ -19,7 +20,7 @@ static void InsertEntrySorted(Node& leaf, int count, int key, int offset)
     leaf.data[slot + 1] = offset;
 }
 
-static bool UpdateParentKeys(fstream& file, const vector<int>& path, int maximum)
+bool UpdateParentKeys(fstream &file, const vector<int> &path, int maximum)
 {
     for (size_t i = path.size() - 1; i > 0; --i)
     {
@@ -101,9 +102,14 @@ int InsertNewRecordAtIndex(string filename, int Key, int ByteOffset)
                 return target;
             }
         }
-        // Member 5: split here.
-        cout << "Leaf and siblings full. Splitting is pending.\n";
-        return -1;
+        if (hasEnoughFreeNodes(file, path))
+        {
+            return SplitNode(file, path, Key, ByteOffset);
+        }
+        else
+        {
+            return -1;
+        }
     }
     InsertEntrySorted(leaf, count, Key, ByteOffset);
     if (!IndexFileManager::WriteNode(file, index, leaf))
