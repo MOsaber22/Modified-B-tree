@@ -1,6 +1,7 @@
 #include "IndexFileManager.h"
 #include "SearchNavigation.h"
 #include "Insertion.h"
+#include "Splitting.h"
 #include <filesystem>
 #include <iostream>
 
