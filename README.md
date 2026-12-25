@@ -1,12 +1,27 @@
 # Modified B-Tree
 
-The shared 44-byte node layout lives in `include/Node.h`. File management and search each have a header in `include/` and an implementation in `src/`. Basic insertion lives in `include/Insertion.h` and `src/Insertion.cpp`.
+A Modified B-tree index stored in a binary file (File Management and Processing, Assignment 2). It supports creating the index, displaying it, searching and inserting. Insertion uses redistribution and splitting when a leaf is full.
+
+## Project structure
+
+| Files | Content |
+|---|---|
+| `include/Node.h` | The shared 44-byte node (11 integers) |
+| `IndexFileManager` | Create the file, read, write and allocate nodes, display |
+| `SearchNavigation` | Find the leaf and search for a key |
+| `Insertion` | Insert a record and update the parent keys |
+| `Redistribution` | Move one entry from a full leaf to a sibling |
+| `Splitting` | Split a leaf, a non-leaf node or the root |
+| `Tests` | Assignment examples and test cases |
+| `main.cpp` | The menu |
+
+Each module has a header in `include/` and an implementation in `src/`.
 
 ## Run the program
 
-Open the project folder in VS Code and press Ctrl+Shift+B to run the default B-Tree task. It compiles main.cpp together with src/*.cpp and uses include/ for headers. The active-file button only builds one file.
+In VS Code run the task "B-Tree: build and run", or run `./run.ps1` from PowerShell.
 
-From PowerShell with MinGW g++ on PATH you can also run
+With MinGW g++ on PATH you can also run
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
@@ -14,16 +29,31 @@ g++ -std=c++17 -Iinclude main.cpp src/*.cpp -o build/btree.exe
 ./build/btree.exe
 ```
 
-Choose 1 and enter 10 to create index.bin. Choose 2 to display it. Existing files are preserved. Choose 4 to open the separate page2_demo.bin example, then 3 and key 19 to see offset 84. Key 11 returns -1. Choose 5 to return to index.bin or 0 to quit.
+The `build` folder must exist before compiling.
 
-The demo loads a fixed snapshot. Option 6 inserts into the active file, including the demo if selected. Changes persist. Duplicate keys, key -1 and negative offsets are rejected. Full leaves return -1 until redistribution and splitting are implemented. Page 2 lists offset 96 for key 30, while later tables show 196. Search returns the value stored in the file.
+## Menu
 
-## Team workflow
+- **1**: Create an empty index file. It asks before erasing an existing one.
+- **2**: Display the content of the active file, one node per line.
+- **3**: Search for a key.
+- **4**: Run the assignment examples on a new `pdf_examples.bin` and compare each step with the PDF table. This file then becomes the active file.
+- **5**: Insert a new record into the active file.
+- **6**: Run the test cases on a temporary file.
+- **7**: Switch back to `index.bin`.
+- **0**: Exit.
 
-Use one entry point in `main.cpp`. Each member adds implementation files under `src/` and shared declarations under `include/`. The build script picks up every source file automatically. Use the same program menu to exercise all operations.
+## Node layout
 
-Option 6 calls InsertNewRecordAtIndex. Redistribution and splitting are internal steps of insertion and need no separate menu options.
+- `data[0]` is 0 for a leaf, 1 for a non-leaf node and -1 for a free node or the header.
+- Keys are in `data[1], data[3], ...` and the reference of each key follows it: a byte offset in a leaf, a child node index in a non-leaf node.
+- Each key in a non-leaf node is the largest key of its child.
+- Node 0 holds the first free node in `data[1]`. Free nodes form a linked list the same way.
+- The root is always node 1.
 
-## Insertion notes
+## Insertion rules
 
-`SearchNavigation::FindLeaf(file, key, path)` includes both the root and the leaf in the path. It returns -1 for an unallocated root and for errors. Check the header and root before allocating the first node. `IndexFileManager::AllocateNode` clears all fields to -1, so set `data[0]` to 0 for a leaf before writing it back. Keys occupy odd positions and references follow each key.
+- Insertion returns the index of the node that received the record, or -1 if it was not inserted.
+- A full leaf tries its left sibling, then its right sibling, and moves one entry. If both are full or missing, it splits.
+- Redistribution applies to leaves only. A full non-leaf node is split.
+- If there are not enough free nodes for a split, insertion returns -1 and the file does not change.
+- Duplicate keys, key -1 and negative offsets are rejected.
